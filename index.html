@@ -112,7 +112,8 @@ label{color:#ccc;font-size:14px}
 <h2>Cadastro de funcionários</h2>
 <input id="funcNome" placeholder="Nome do funcionário">
 <input id="funcCargo" placeholder="Cargo ou função">
-<button onclick="adicionarFuncionario()">Cadastrar funcionário</button>
+<button id="cadastrarFuncionario" onclick="adicionarFuncionario()">Cadastrar funcionário</button>
+<p id="statusFuncionario" class="small" role="status"></p>
 </div>
 <div class="card"><h2>Equipe cadastrada</h2><div id="listaFunc"></div></div>
 </section>
@@ -286,11 +287,24 @@ guardar();
 }
 
 async function adicionarFuncionario(){
-let nome=valor('funcNome');
-if(!nome){alert('Informe o nome.');return;}
-await salvarRegistro("func",{nome,cargo:valor('funcCargo')});
-limpar(['funcNome','funcCargo']);
-guardar();
+ const botao=document.getElementById('cadastrarFuncionario');
+ const status=document.getElementById('statusFuncionario');
+ const nome=valor('funcNome');
+ if(botao.disabled) return;
+ if(!nome){status.textContent='Informe o nome do funcionário.';return;}
+ botao.disabled=true;
+ status.textContent='Aguardando confirmação do Firebase…';
+ try{
+  await salvarRegistro("func",{nome,cargo:valor('funcCargo')});
+  limpar(['funcNome','funcCargo']);
+  status.textContent='Funcionário cadastrado.';
+ }catch(erro){
+  status.textContent=erro.code==='permission-denied'
+    ? 'O Firebase recusou o cadastro por falta de permissão.'
+    : 'Não foi possível cadastrar. Confira a conexão e sua sessão.';
+ }finally{
+  botao.disabled=false;
+ }
 }
 
 async function registrarPonto(){
