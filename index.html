@@ -36,12 +36,12 @@ label{color:#ccc;font-size:14px}
 <main>
 <section id="login" class="card">
 <h2>Acesso ao sistema</h2>
-<label>Usuário</label>
-<input id="usuario" placeholder="Digite seu usuário">
+<label>E-mail</label>
+<input id="usuario" type="email" autocomplete="username" placeholder="Seu e-mail cadastrado no Firebase">
 <label>Senha</label>
 <input id="senha" type="password" placeholder="Digite sua senha">
 <button onclick="entrar()">Entrar</button>
-<p class="small">Acesso demonstrativo: admin / web123</p>
+<p class="small" id="loginStatus">Acesso restrito ao administrador cadastrado.</p>
 </section>
 
 <section id="sistema" class="hidden">
@@ -53,11 +53,14 @@ label{color:#ccc;font-size:14px}
 <button onclick="pagina('ponto')">Ponto</button>
 <button onclick="pagina('materiais')">Materiais</button>
 <button onclick="pagina('relatorios')">Relatórios</button><button onclick="pagina('inteligencia')">Alertas inteligentes</button>
+<button onclick="pagina('fornecedores')">Fornecedores</button>
+<button onclick="pagina('medicoes')">Medições</button>
+<button onclick="pagina('financeiro')">Financeiro</button>
 <button onclick="sair()">Sair</button>
 </nav>
 
 <section id="inicio">
-<h2>Painel de gestão</h2>
+<h2>Painel de gestão</h2><p id="statusDados" class="small" role="status"></p>
 <div class="grid">
 <div class="card">Obras<div class="number" id="totalObras">0</div></div>
 <div class="card">Orçamentos<div class="number" id="totalOrc">0</div></div>
@@ -109,7 +112,8 @@ label{color:#ccc;font-size:14px}
 <h2>Cadastro de funcionários</h2>
 <input id="funcNome" placeholder="Nome do funcionário">
 <input id="funcCargo" placeholder="Cargo ou função">
-<button onclick="adicionarFuncionario()">Cadastrar funcionário</button>
+<button id="cadastrarFuncionario" onclick="adicionarFuncionario()">Cadastrar funcionário</button>
+<p id="statusFuncionario" class="small" role="status"></p>
 </div>
 <div class="card"><h2>Equipe cadastrada</h2><div id="listaFunc"></div></div>
 </section>
@@ -117,10 +121,10 @@ label{color:#ccc;font-size:14px}
 <section id="ponto" class="hidden">
 <div class="card">
 <h2>Registro de ponto — demonstração local</h2>
-<p class="small">Os registros ficam somente neste navegador. Não é um controle de ponto oficial nem sincroniza com outros celulares.</p>
+<p class="small">Os registros são sincronizados pelo Firebase. Não é um controle de ponto oficial.</p>
 <label>Funcionário</label><select id="pontoFuncionario"></select>
 <label>Tipo de registro</label><select id="pontoTipo"><option>Entrada</option><option>Saída para intervalo</option><option>Retorno do intervalo</option><option>Saída</option></select>
-<label>Obra</label><select id="pontoObra"></select><label>Serviço executado</label><input id="pontoServico" placeholder="Descreva o serviço"><label>Foto opcional</label><input id="pontoFoto" type="file" accept="image/*" capture="environment"><label><input id="pontoLocalizar" type="checkbox" style="width:auto"> Anexar localização com minha autorização</label><button onclick="registrarPonto()">Registrar horário</button><p class="small">Foto e localização são opcionais e ficam neste dispositivo. A localização depende da permissão do navegador e de HTTPS.</p>
+<label>Obra</label><select id="pontoObra"></select><label>Serviço executado</label><input id="pontoServico" placeholder="Descreva o serviço"><label>Foto opcional</label><input id="pontoFoto" type="file" accept="image/*" capture="environment"><label><input id="pontoLocalizar" type="checkbox" style="width:auto"> Anexar localização com minha autorização</label><button onclick="registrarPonto()">Registrar horário</button><p class="small">Foto e localização são opcionais e serão armazenadas no banco de dados. A localização depende da permissão do navegador e de HTTPS.</p>
 </div>
 <div class="card"><h2>Registros de ponto</h2><div id="listaPonto"></div></div>
 </section>
@@ -137,6 +141,35 @@ label{color:#ccc;font-size:14px}
 </section>
 
 <section id="inteligencia" class="hidden"><div class="card"><h2>Alertas inteligentes — análise automática</h2><p class="small">Regras locais, sem conexão com serviço de IA. Confira os dados antes de tomar decisões.</p><div id="alertas"></div></div></section>
+<section id="fornecedores" class="hidden">
+<div class="card"><h2>Fornecedores</h2>
+<form id="form-fornecedores">
+<label>Nome<input name="nome" type="text" required></label>
+<label>Cidade<input name="cidade" type="text" required></label>
+<label>Contato<input name="contato" type="text" required></label>
+<button type="submit">Salvar</button><output aria-live="polite"></output><p class="small" data-sync role="status"></p>
+</form></div><div id="lista-fornecedores"></div></section>
+<section id="medicoes" class="hidden">
+<div class="card"><h2>Medições</h2>
+<form id="form-medicoes">
+<label>Obra<select name="obra" required></select></label>
+<label>Serviço<input name="servico" type="text" required></label>
+<label>Quantidade<input name="quantidade" type="number" required min="0.01" step="0.01"></label>
+<label>Unidade<input name="unidade" type="text" required></label>
+<label>Data<input name="data" type="date" required></label>
+<button type="submit">Salvar</button><output aria-live="polite"></output><p class="small" data-sync role="status"></p>
+</form></div><div id="lista-medicoes"></div></section>
+<section id="financeiro" class="hidden">
+<div class="card"><h2>Financeiro</h2>
+<form id="form-financeiro">
+<label>Obra<select name="obra" required></select></label>
+<label>Descrição<input name="descricao" type="text" required></label>
+<label>Tipo<select name="tipo" required><option>Receita</option><option>Despesa</option></select></label>
+<label>Valor em reais<input name="valor" type="number" required min="0.01" step="0.01"></label>
+<label>Vencimento<input name="data" type="date" required></label>
+<label>Situação<select name="situacao" required><option>Pendente</option><option>Liquidado</option></select></label>
+<button type="submit">Salvar</button><output aria-live="polite"></output><p class="small" data-sync role="status"></p>
+</form></div><div id="lista-financeiro"></div></section>
 <section id="relatorios" class="hidden">
 <div class="card">
 <h2>Relatórios gerais</h2>
@@ -147,31 +180,66 @@ label{color:#ccc;font-size:14px}
 </section>
 </main>
 
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
-const dados={
-obras:JSON.parse(localStorage.getItem('web_obras')||'[]'),
-orc:JSON.parse(localStorage.getItem('web_orc')||'[]'),
-func:JSON.parse(localStorage.getItem('web_func')||'[]'),
-mat:JSON.parse(localStorage.getItem('web_mat')||'[]'),
-ponto:JSON.parse(localStorage.getItem('web_ponto')||'[]')
-};
+const firebaseConfig={apiKey:"AIzaSyBOgR_aFRQyoPAKK28vviNe_FnGf_aeCqE",authDomain:"webconstrutorasistema.firebaseapp.com",projectId:"webconstrutorasistema",storageBucket:"webconstrutorasistema.firebasestorage.app",messagingSenderId:"246732695505",appId:"1:246732695505:web:ce65be1b0d604e26eae2f0",measurementId:"G-09LG1E41VL"};
+const ownerUid="LIsHv3lTi2TUZ77cxPAp2Jr55mH2";
+const app=firebase.initializeApp(firebaseConfig);
+const auth=firebase.auth(),db=firebase.firestore();
+const collections={obras:"obras",orc:"orcamentos",func:"funcionarios",mat:"materiais",ponto:"ponto",fornecedores:"fornecedores",medicoes:"medicoes",financeiro:"financeiro"};
+const dados=Object.fromEntries(Object.keys(collections).map(chave=>[chave,[]]));
+const modulos=[['fornecedores','Fornecedor'],['medicoes','Medição'],['financeiro','Lançamento']];
+const estado={};
+const subscriptions=[];
 
-function entrar(){
-if(document.getElementById('usuario').value==='admin' &&
-document.getElementById('senha').value==='web123'){
-document.getElementById('login').classList.add('hidden');
-document.getElementById('sistema').classList.remove('hidden');
-atualizar();
-}else alert('Usuário ou senha incorretos.');
+function statusLogin(msg){document.getElementById('loginStatus').textContent=msg;}
+async function entrar(){
+ const email=valor('usuario'),senha=document.getElementById('senha').value;
+ if(!email||!senha){statusLogin('Informe e-mail e senha.');return;}
+ try{statusLogin('Conectando...');await auth.signInWithEmailAndPassword(email,senha);}
+ catch(e){statusLogin('Não foi possível entrar. Confira e-mail e senha. ('+e.code+')');}
 }
-
-function sair(){
-document.getElementById('sistema').classList.add('hidden');
-document.getElementById('login').classList.remove('hidden');
+async function sair(){await auth.signOut();}
+auth.onAuthStateChanged(async user=>{
+ subscriptions.splice(0).forEach(stop=>stop());
+ for (const key of Object.keys(collections)) {
+  dados[key]=[];
+  estado[key]='carregando';
+ }
+ for (const [id] of modulos) {
+  const form=document.getElementById('form-'+id);
+  form.reset();
+  form.querySelector('output').textContent='';
+ }
+ atualizar();
+ document.getElementById('sistema').classList.add('hidden');
+ document.getElementById('login').classList.remove('hidden');
+ if(!user){statusLogin('Acesso restrito ao administrador cadastrado.');return;}
+ if(user.uid!==ownerUid){statusLogin('Conta sem autorização para acessar este sistema.');await auth.signOut();return;}
+ document.getElementById('login').classList.add('hidden');
+ document.getElementById('sistema').classList.remove('hidden');
+ Object.keys(collections).forEach(key=>{
+  const stop=db.collection(collections[key]).onSnapshot({includeMetadataChanges:true},snapshot=>{
+   dados[key]=snapshot.docs.map(doc=>({id:doc.id,...doc.data()}));
+   estado[key]=snapshot.metadata.fromCache?'cache':'ok';
+   atualizar();
+  },err=>{
+   console.error('Falha ao carregar '+key,err.code);
+   estado[key]='erro';
+   atualizar();
+  });
+  subscriptions.push(stop);
+ });
+});
+async function salvarRegistro(tipo,obj){
+ if(!auth.currentUser||auth.currentUser.uid!==ownerUid)throw Error('Acesso não autorizado');
+ await db.collection(collections[tipo]).add({...obj,criadoEm:firebase.firestore.FieldValue.serverTimestamp()});
 }
 
 function pagina(id){
-['inicio','obras','orcamentos','funcionarios','ponto','materiais','relatorios','inteligencia'].forEach(p=>{
+['inicio','obras','orcamentos','funcionarios','ponto','materiais','relatorios','inteligencia',...modulos.map(([id])=>id)].forEach(p=>{
 document.getElementById(p).classList.toggle('hidden',p!==id);
 });
 atualizar();
@@ -185,17 +253,12 @@ function limpar(ids){
 ids.forEach(id=>document.getElementById(id).value='');
 }
 
-function guardar(){
-Object.keys(dados).forEach(k=>{
-localStorage.setItem('web_'+k,JSON.stringify(dados[k]));
-});
-atualizar();
-}
+function guardar(){atualizar();}
 
-function adicionarObra(){
+async function adicionarObra(){
 let nome=valor('obraNome');
 if(!nome){alert('Informe o nome da obra.');return;}
-dados.obras.push({
+await salvarRegistro("obras",{
 nome,
 local:valor('obraLocal'),
 status:valor('obraStatus')
@@ -204,7 +267,7 @@ limpar(['obraNome','obraLocal']);
 guardar();
 }
 
-function adicionarOrcamento(){
+async function adicionarOrcamento(){
 let servico=valor('servico');
 let qtd=Number(valor('quantidade'));
 let unit=Number(valor('valorUnitario'));
@@ -212,7 +275,7 @@ if(!servico||qtd<=0||unit<0||valor('valorUnitario')===''){
 alert('Preencha os dados corretamente.');return;
 }
 let total=qtd*unit;
-dados.orc.push({
+await salvarRegistro("orc",{
 servico,qtd,
 unidade:valor('unidade'),
 unit,total
@@ -223,12 +286,25 @@ limpar(['servico','quantidade','valorUnitario']);
 guardar();
 }
 
-function adicionarFuncionario(){
-let nome=valor('funcNome');
-if(!nome){alert('Informe o nome.');return;}
-dados.func.push({nome,cargo:valor('funcCargo')});
-limpar(['funcNome','funcCargo']);
-guardar();
+async function adicionarFuncionario(){
+ const botao=document.getElementById('cadastrarFuncionario');
+ const status=document.getElementById('statusFuncionario');
+ const nome=valor('funcNome');
+ if(botao.disabled) return;
+ if(!nome){status.textContent='Informe o nome do funcionário.';return;}
+ botao.disabled=true;
+ status.textContent='Aguardando confirmação do Firebase…';
+ try{
+  await salvarRegistro("func",{nome,cargo:valor('funcCargo')});
+  limpar(['funcNome','funcCargo']);
+  status.textContent='Funcionário cadastrado.';
+ }catch(erro){
+  status.textContent=erro.code==='permission-denied'
+    ? 'O Firebase recusou o cadastro por falta de permissão.'
+    : 'Não foi possível cadastrar. Confira a conexão e sua sessão.';
+ }finally{
+  botao.disabled=false;
+ }
 }
 
 async function registrarPonto(){
@@ -236,7 +312,7 @@ const funcionario=valor('pontoFuncionario');
 if(!funcionario){alert('Selecione um funcionário.');return;}
 const tipo=valor('pontoTipo'),servico=valor('pontoServico'),obra=valor('pontoObra');
 const arquivo=document.getElementById('pontoFoto').files[0];
-if(arquivo && arquivo.size>3000000){alert('Escolha uma foto de até 3 MB.');return;}
+if(arquivo && arquivo.size>450000){alert('Escolha uma foto de até 3 MB.');return;}
 let foto='';
 if(arquivo){foto=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(arquivo);});}
 let localizacao=null;
@@ -246,10 +322,9 @@ try{const p=await new Promise((resolve,reject)=>navigator.geolocation.getCurrent
 catch(e){alert('Localização não autorizada ou indisponível. Desmarque a opção para registrar sem localização.');return;}
 }
 const registro={funcionario,nomeFuncionario:dados.func[Number(funcionario)]?.nome||'',tipo,data:new Date().toISOString(),obra,servico,foto,localizacao};
-dados.ponto.push(registro);
-try{guardar();}catch(e){dados.ponto.pop();alert('Armazenamento cheio. Tente uma foto menor ou sem foto.');return;}
+try{await salvarRegistro("ponto",registro);}catch(e){alert("Erro ao salvar registro: "+e.message);return;}
 document.getElementById('pontoFoto').value='';document.getElementById('pontoServico').value='';
-alert('Ponto salvo neste dispositivo. Não sincroniza com outros aparelhos.');
+alert('Ponto salvo no banco de dados.');
 }
 
 function atualizarPonto(){
@@ -272,13 +347,13 @@ area.appendChild(linha);
 });
 }
 
-function adicionarMaterial(){
+async function adicionarMaterial(){
 let nome=valor('matNome');
 let qtd=Number(valor('matQtd'));
 if(!nome||valor('matQtd')===''||qtd<0){
 alert('Preencha os dados corretamente.');return;
 }
-dados.mat.push({nome,qtd,un:valor('matUn')});
+await salvarRegistro("mat",{nome,qtd,un:valor('matUn')});
 limpar(['matNome','matQtd','matUn']);
 guardar();
 }
@@ -290,7 +365,7 @@ if(!items.length){
 area.textContent='Nenhum registro cadastrado.';
 return;
 }
-items.forEach((item,i)=>{
+items.forEach(item=>{
 let div=document.createElement('div');
 div.className='item';
 let texto=document.createElement('span');
@@ -299,24 +374,30 @@ div.appendChild(texto);
 let botao=document.createElement('button');
 botao.textContent='Excluir';
 botao.style.margin='8px';
-botao.onclick=()=>remover(chave,i);
+botao.onclick=()=>remover(chave,item.id);
 div.appendChild(botao);
 area.appendChild(div);
 });
 }
 
-function remover(tipo,i){
+async function remover(tipo,id){
 if(!confirm('Deseja excluir este registro?'))return;
-dados[tipo].splice(i,1);
-guardar();
+try{await db.collection(collections[tipo]).doc(id).delete();}catch(e){alert("Erro ao excluir: "+e.message);}
 }
 
 function atualizar(){
 atualizarPonto();atualizarAlertas();
-document.getElementById('totalObras').textContent=dados.obras.length;
-document.getElementById('totalOrc').textContent=dados.orc.length;
-document.getElementById('totalFunc').textContent=dados.func.length;
-document.getElementById('totalMat').textContent=dados.mat.length;
+atualizarModulos();
+const contadores={obras:'totalObras',orc:'totalOrc',func:'totalFunc',mat:'totalMat'};
+for (const [key,id] of Object.entries(contadores)) {
+  document.getElementById(id).textContent=estado[key]==='ok'?dados[key].length:'—';
+}
+const situacoes=Object.keys(contadores).map(key=>estado[key]);
+document.getElementById('statusDados').textContent=situacoes.includes('erro')
+  ?'Falha ao consultar alguns cadastros no Firebase.'
+  :situacoes.every(valor=>valor==='ok')
+    ?(dados.obras.length?'':'Nenhuma obra encontrada no banco conectado.')
+    :'Aguardando confirmação do Firebase…';
 
 lista('listaObras',dados.obras,
 x=>x.nome+' | '+x.local+' | '+x.status,'obras');
@@ -352,7 +433,10 @@ dados.orc.forEach(x=>linhas.push(['Orçamento',x.servico,x.total]));
 dados.func.forEach(x=>linhas.push(['Funcionário',x.nome,x.cargo]));
 dados.mat.forEach(x=>linhas.push(['Material',x.nome,x.qtd+' '+x.un]));
 dados.ponto.forEach(x=>linhas.push(['Ponto',dados.func[Number(x.funcionario)]?.nome||'Funcionário removido',x.tipo+' - '+new Date(x.data).toLocaleString('pt-BR')]));
-let csv=linhas.map(l=>l.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\n');
+for (const [id,categoria] of modulos) {
+  dados[id].forEach(registro=>linhas.push([categoria,...detalhesModulo(id,registro)]));
+}
+let csv=linhas.map(l=>l.map(v=>'"'+String(v).replace(/^\s*[=+@-]/, inicio=>"'"+inicio).replace(/"/g,'""')+'"').join(';')).join('\n');
 let blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
 let url=URL.createObjectURL(blob);
 let a=document.createElement('a');
@@ -362,7 +446,62 @@ a.click();
 URL.revokeObjectURL(url);
 }
 
-atualizar();
+function detalhesModulo(id, registro) {
+  if (id==='fornecedores') return [registro.nome, registro.cidade+' | '+registro.contato];
+  if (id==='medicoes') return [registro.servico, [registro.obra, registro.data, registro.quantidade+' '+registro.unidade].join(' | ')];
+  const valor = Number(registro.valor).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+  return [registro.descricao, [registro.obra, registro.tipo, valor, registro.data, registro.situacao].join(' | ')];
+}
+
+function atualizarModulos() {
+  for (const [id] of modulos) {
+    const obra = document.querySelector('#form-'+id+' select[name="obra"]');
+    if (obra) {
+      const selecionada = obra.value;
+      obra.replaceChildren(new Option('Selecione uma obra',''));
+      for (const nome of new Set(dados.obras.map(item=>item.nome).filter(Boolean))) obra.add(new Option(nome,nome));
+      obra.value = selecionada;
+    }
+    const status=document.querySelector('#form-'+id+' [data-sync]');
+    status.textContent=estado[id]==='erro'?'Falha ao consultar o Firebase. Confira as permissões e a conexão.':estado[id]==='ok'?'':'Carregando…';
+    lista('lista-'+id, dados[id], registro=>detalhesModulo(id,registro).join(' | '), id);
+    if (estado[id]!=='ok') document.getElementById('lista-'+id).replaceChildren();
+  }
+}
+
+for (const [id] of modulos) {
+  const form=document.getElementById('form-'+id);
+  form.addEventListener('submit',async evento=>{
+    evento.preventDefault();
+    const saida=form.querySelector('output');
+    const botao=form.querySelector('button');
+    if (botao.disabled || !form.reportValidity()) return;
+    if (estado[id]!=='ok') {
+      saida.textContent='O Firebase precisa confirmar o acesso antes de salvar.';
+      return;
+    }
+    const registro=Object.fromEntries([...new FormData(form)].map(([chave,valor])=>[chave,valor.trim()]));
+    if (Object.values(registro).some(valor=>!valor)) {
+      saida.textContent='Preencha todos os campos.';
+      return;
+    }
+    if (id==='medicoes') registro.quantidade=Number(registro.quantidade);
+    if (id==='financeiro') registro.valor=Number(registro.valor);
+    botao.disabled=true;
+    saida.textContent='Salvando…';
+    try {
+      await salvarRegistro(id,registro);
+      form.reset();
+      saida.textContent='Registro salvo.';
+    } catch (erro) {
+      console.error('Falha ao salvar '+id,erro.code);
+      saida.textContent='Falha ao salvar. Confira a conexão e as permissões do Firebase.';
+    } finally {
+      botao.disabled=false;
+    }
+  });
+}
+
 if("serviceWorker" in navigator && location.protocol==="https:"){navigator.serviceWorker.register("./sw.js").catch(()=>{});}
 </script>
 </body>
